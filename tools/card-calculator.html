@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Calculator — Tool Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: #0A0A0F;
+      color: #E2E8F0;
+      min-height: 100vh;
+    }
+    #root { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+    .back { color: #818CF8; text-decoration: none; font-size: 0.85rem; display: inline-block; margin-bottom: 1rem; }
+    .back:hover { text-decoration: underline; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem;
+         background: linear-gradient(135deg,#818CF8,#C084FC); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .subtitle { color: #94A3B8; margin-bottom: 1.5rem; font-size: 0.95rem; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .tab { padding: 0.5rem 1.25rem; border-radius: 8px; border: 1px solid #1E1E2A; background: #14141B;
+           color: #94A3B8; cursor: pointer; font-family: inherit; font-size: 0.9rem; transition: all 0.15s; }
+    .tab:hover { border-color: #818CF8; color: #E2E8F0; }
+    .tab.active { background: #818CF8; color: #fff; border-color: #818CF8; }
+
+    /* Card grid */
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+    .cc { background: #14141B; border: 1px solid #1E1E2A; border-radius: 16px; padding: 1.5rem; transition: border-color 0.2s; }
+    .cc:hover { border-color: #2E2E3A; }
+    .cc-name { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.15rem; }
+    .cc-fee { color: #F87171; font-size: 0.85rem; margin-bottom: 1rem; }
+
+    /* Slider */
+    .slider-group { margin-bottom: 0.75rem; }
+    .slider-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #94A3B8; margin-bottom: 0.25rem; }
+    .slider-label span:last-child { color: #34D399; font-weight: 600; }
+    input[type=range] { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 3px;
+      background: #1E1E2A; outline: none; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px;
+      border-radius: 50%; background: #818CF8; cursor: pointer; }
+    input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%;
+      background: #818CF8; cursor: pointer; border: none; }
+
+    /* Gauge */
+    .gauge-wrap { text-align: center; margin: 1.25rem 0 0.75rem; }
+    .gauge-svg { width: 140px; height: 80px; }
+    .net-label { font-size: 0.75rem; color: #94A3B8; }
+    .net-value { font-size: 1.5rem; font-weight: 700; }
+    .net-positive { color: #34D399; }
+    .net-negative { color: #F87171; }
+    .net-zero { color: #FBBF24; }
+
+    /* Info pills */
+    .info { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+    .pill { background: #1E1E2A; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.75rem; color: #CBD5E1; }
+
+    /* Stars */
+    .stars { color: #FBBF24; letter-spacing: 1px; font-size: 0.85rem; margin-bottom: 0.25rem; }
+
+    /* Credits list */
+    .credits-list { margin-top: 0.75rem; padding: 0; list-style: none; }
+    .credits-list li { font-size: 0.78rem; color: #94A3B8; padding: 0.2rem 0; display: flex; justify-content: space-between; }
+    .credits-list li span:last-child { color: #34D399; font-weight: 500; }
+
+    /* Compare table */
+    .compare-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .compare-table th { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #1E1E2A; color: #94A3B8; font-weight: 500; position: sticky; top: 0; background: #0A0A0F; }
+    .compare-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid #14141B; }
+    .compare-table tr:hover td { background: #14141B; }
+    .compare-wrap { overflow-x: auto; background: #14141B; border-radius: 16px; padding: 1rem; border: 1px solid #1E1E2A; }
+
+    /* Reset button */
+    .reset-btn { background: none; border: 1px solid #1E1E2A; color: #94A3B8; padding: 0.4rem 1rem;
+      border-radius: 8px; cursor: pointer; font-family: inherit; font-size: 0.8rem; margin-left: auto; display: block; margin-top: 1rem; }
+    .reset-btn:hover { border-color: #F87171; color: #F87171; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+const e = React.createElement;
+
+const CARDS = [
+  {
+    id: 'amex-platinum',
+    name: 'Amex Platinum',
+    annualFee: 895,
+    loungeRating: 5,
+    loungeAccess: 'Centurion Lounges, Priority Pass Select, Delta Sky Clubs (when flying Delta), Plaza Premium, Escape Lounges',
+    guestPolicy: '2 free guests at Centurion Lounges; Priority Pass — cardholder only (unless you add authorized users)',
+    credits: [
+      { id: 'airline', label: 'Airline Fee Credit', max: 200, desc: 'Incidental fees on one selected airline' },
+      { id: 'uber', label: 'Uber Cash', max: 200, desc: '$15/mo + $20 December bonus' },
+      { id: 'digital', label: 'Digital Entertainment', max: 240, desc: '$20/mo — Disney+, Hulu, ESPN+, NYT, Audible, Peacock' },
+      { id: 'hotel', label: 'Hotel Credit', max: 200, desc: 'Fine Hotels + Resorts / Hotel Collection prepaid bookings' },
+      { id: 'walmart', label: 'Walmart+ Membership', max: 155, desc: 'Monthly Walmart+ credit' },
+      { id: 'saks', label: 'Saks Fifth Avenue', max: 100, desc: '$50 Jan–Jun + $50 Jul–Dec' },
+      { id: 'clear', label: 'CLEAR Plus Credit', max: 189, desc: 'CLEAR Plus membership reimbursement' },
+      { id: 'equinox', label: 'Equinox Credit', max: 300, desc: '$25/mo toward Equinox membership or E by Equinox' },
+      { id: 'grubhub', label: 'Grubhub Credit', max: 120, desc: '$10/mo Grubhub+ free delivery and statement credit' },
+      { id: 'globalentry', label: 'Global Entry / TSA PreCheck', max: 100, desc: 'Every 4 years — up to $100 statement credit' },
+      { id: 'soulcycle', label: 'SoulCycle Credit', max: 60, desc: 'SoulCycle at-home bike credit' },
+      { id: 'flight-discount', label: 'Amex Travel 35% Rebate', max: 200, desc: 'Points rebate on flights booked via Amex Travel (value varies)' },
+      { id: 'loungebuddy', label: 'LoungeBuddy Credit', max: 100, desc: '$100 toward LoungeBuddy purchases' },
+    ]
+  },
+  {
+    id: 'chase-sapphire-reserve',
+    name: 'Chase Sapphire Reserve',
+    annualFee: 795,
+    loungeRating: 4,
+    loungeAccess: 'Chase Sapphire Lounge by The Club, Priority Pass Select, Plaza Premium, Airspace, The Club',
+    guestPolicy: '2 free guests at Chase Sapphire Lounges; Priority Pass — unlimited free guests',
+    credits: [
+      { id: 'travel', label: 'Annual Travel Credit', max: 300, desc: 'Automatic credit on any travel purchase' },
+      { id: 'doordash', label: 'DoorDash Credit', max: 120, desc: '$10/mo DoorDash statement credit + DashPass' },
+      { id: 'lyft', label: 'Lyft Pink All Access', max: 120, desc: 'Lyft Pink membership with ride discounts' },
+      { id: 'instacart', label: 'Instacart Credit', max: 180, desc: '$15/mo toward Instacart orders' },
+      { id: 'globalentry', label: 'Global Entry / TSA PreCheck', max: 100, desc: 'Every 4 years — up to $100' },
+      { id: 'peloton', label: 'Peloton Credit', max: 120, desc: 'Peloton All-Access Membership credit' },
+    ]
+  },
+  {
+    id: 'capital-one-venture-x',
+    name: 'Capital One Venture X',
+    annualFee: 395,
+    loungeRating: 3,
+    loungeAccess: 'Capital One Lounges, Priority Pass Select, Plaza Premium',
+    guestPolicy: '2 free guests at Capital One Lounges; Priority Pass — cardholder + 2 guests',
+    credits: [
+      { id: 'travel', label: 'Annual Travel Credit', max: 300, desc: 'Booked through Capital One Travel portal' },
+      { id: 'anniversary', label: 'Anniversary Miles', max: 150, desc: '10,000 bonus miles on account anniversary (value ~$150)' },
+      { id: 'globalentry', label: 'Global Entry / TSA PreCheck', max: 100, desc: 'Every 4 years — up to $100' },
+    ]
+  },
+  {
+    id: 'delta-reserve-amex',
+    name: 'Delta Reserve Amex',
+    annualFee: 650,
+    loungeRating: 4,
+    loungeAccess: 'Delta Sky Clubs (all Delta flights), Centurion-adjacent overflow access on select airports',
+    guestPolicy: '2 free guests at Delta Sky Clubs when flying Delta',
+    credits: [
+      { id: 'companion', label: 'Companion Certificate', max: 250, desc: 'Annual domestic First Class companion cert (valued ~$250+)' },
+      { id: 'stay', label: 'Delta Stays Credit', max: 200, desc: 'Annual credit for hotel bookings via Delta Stays' },
+      { id: 'resy', label: 'Resy Credit', max: 120, desc: '$10/mo dining credit at Resy restaurants' },
+      { id: 'rideshare', label: 'Rideshare Credit', max: 120, desc: '$10/mo toward Lyft or Uber when linked' },
+    ]
+  },
+  {
+    id: 'marriott-bonvoy-brilliant',
+    name: 'Marriott Bonvoy Brilliant',
+    annualFee: 650,
+    loungeRating: 3,
+    loungeAccess: 'Priority Pass Select (limited), Marriott Bonvoy Platinum Elite lounge access at Marriott properties',
+    guestPolicy: 'Priority Pass — cardholder only; Marriott lounges open to registered guests in room',
+    credits: [
+      { id: 'dining', label: 'Dining Credit', max: 300, desc: '$25/mo at restaurants worldwide' },
+      { id: 'marriott', label: 'Marriott Statement Credit', max: 300, desc: 'Annual credit on Marriott Bonvoy purchases' },
+      { id: 'freenight', label: 'Free Night Award', max: 150, desc: 'Annual free night up to 85,000 points (valued ~$150–$400+)' },
+      { id: 'globalentry', label: 'Global Entry / TSA PreCheck', max: 100, desc: 'Every 4 years — up to $100' },
+    ]
+  }
+];
+
+const STORAGE_KEY = 'toolhub_card_calc';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return null;
+}
+
+function saveState(sliders) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sliders)); } catch(e) {}
+}
+
+function defaultSliders() {
+  const s = {};
+  CARDS.forEach(function(card) {
+    s[card.id] = {};
+    card.credits.forEach(function(cr) { s[card.id][cr.id] = cr.max; });
+  });
+  return s;
+}
+
+/* Gauge component */
+function Gauge(props) {
+  const netCost = props.netCost;
+  const maxVal = props.annualFee;
+  // ratio: 0 = full fee, 1 = break even, >1 = saving money
+  const ratio = Math.min(Math.max((maxVal - netCost) / maxVal, 0), 2);
+  const angle = -90 + (ratio / 2) * 180; // -90 to 90
+  const rad = (angle * Math.PI) / 180;
+  const cx = 70, cy = 70, r = 55;
+  const nx = cx + r * 0.7 * Math.cos(rad);
+  const ny = cy + r * 0.7 * Math.sin(rad);
+
+  const colorClass = netCost < 0 ? 'net-positive' : netCost > 0 ? 'net-negative' : 'net-zero';
+  const prefix = netCost < 0 ? '+$' + Math.abs(netCost) : '$' + netCost;
+
+  return e('div', { className: 'gauge-wrap' },
+    e('svg', { className: 'gauge-svg', viewBox: '0 0 140 85' },
+      // background arc
+      e('path', { d: 'M 15 70 A 55 55 0 0 1 125 70', fill: 'none', stroke: '#1E1E2A', strokeWidth: 8, strokeLinecap: 'round' }),
+      // colored arc
+      e('path', {
+        d: 'M 15 70 A 55 55 0 0 1 125 70', fill: 'none',
+        stroke: netCost <= 0 ? '#34D399' : '#F87171',
+        strokeWidth: 8, strokeLinecap: 'round',
+        strokeDasharray: (ratio / 2) * 173 + ' 173',
+      }),
+      // needle
+      e('line', { x1: cx, y1: cy, x2: nx, y2: ny, stroke: '#E2E8F0', strokeWidth: 2, strokeLinecap: 'round' }),
+      e('circle', { cx: cx, cy: cy, r: 3, fill: '#E2E8F0' })
+    ),
+    e('div', { className: 'net-label' }, 'Net Annual Cost'),
+    e('div', { className: 'net-value ' + colorClass }, prefix)
+  );
+}
+
+/* Card component */
+function CardPanel(props) {
+  const card = props.card;
+  const sliders = props.sliders;
+  const onSlider = props.onSlider;
+
+  const totalCredits = card.credits.reduce(function(sum, cr) {
+    return sum + (sliders[cr.id] || 0);
+  }, 0);
+  const netCost = card.annualFee - totalCredits;
+
+  const stars = '';
+  for (var i = 0; i < 5; i++) {}
+
+  return e('div', { className: 'cc' },
+    e('div', { className: 'cc-name' }, card.name),
+    e('div', { className: 'cc-fee' }, '$' + card.annualFee + '/yr annual fee'),
+    e('div', { className: 'stars' }, Array.from({ length: 5 }, function(_, i) {
+      return i < card.loungeRating ? '\u2605' : '\u2606';
+    }).join(' ')),
+    e('div', { style: { fontSize: '0.75rem', color: '#94A3B8', marginBottom: '0.75rem' } }, 'Lounge rating'),
+
+    e(Gauge, { netCost: netCost, annualFee: card.annualFee }),
+
+    card.credits.map(function(cr) {
+      var val = sliders[cr.id] || 0;
+      return e('div', { className: 'slider-group', key: cr.id },
+        e('div', { className: 'slider-label' },
+          e('span', null, cr.label),
+          e('span', null, '$' + val + ' / $' + cr.max)
+        ),
+        e('input', {
+          type: 'range', min: 0, max: cr.max, step: 1, value: val,
+          title: cr.desc,
+          onChange: function(ev) { onSlider(card.id, cr.id, Number(ev.target.value)); }
+        })
+      );
+    }),
+
+    e('div', { className: 'info' },
+      e('span', { className: 'pill' }, card.loungeAccess.split(',')[0]),
+      e('span', { className: 'pill' }, card.guestPolicy.split(';')[0])
+    )
+  );
+}
+
+/* Compare table */
+function CompareTable(props) {
+  var sliders = props.sliders;
+  var rows = CARDS.map(function(card) {
+    var totalCredits = card.credits.reduce(function(s, cr) { return s + (sliders[card.id][cr.id] || 0); }, 0);
+    return { card: card, totalCredits: totalCredits, net: card.annualFee - totalCredits };
+  }).sort(function(a, b) { return a.net - b.net; });
+
+  return e('div', { className: 'compare-wrap' },
+    e('table', { className: 'compare-table' },
+      e('thead', null,
+        e('tr', null,
+          e('th', null, 'Card'),
+          e('th', null, 'Annual Fee'),
+          e('th', null, 'Credits Used'),
+          e('th', null, 'Net Cost'),
+          e('th', null, 'Lounge'),
+          e('th', null, 'Guests')
+        )
+      ),
+      e('tbody', null,
+        rows.map(function(r) {
+          var netClass = r.net < 0 ? 'net-positive' : r.net > 0 ? 'net-negative' : 'net-zero';
+          var netStr = r.net < 0 ? '+$' + Math.abs(r.net) : '$' + r.net;
+          return e('tr', { key: r.card.id },
+            e('td', { style: { fontWeight: 600 } }, r.card.name),
+            e('td', null, '$' + r.card.annualFee),
+            e('td', { style: { color: '#34D399' } }, '$' + r.totalCredits),
+            e('td', { className: netClass, style: { fontWeight: 700 } }, netStr),
+            e('td', null, Array.from({ length: 5 }, function(_, i) { return i < r.card.loungeRating ? '\u2605' : '\u2606'; }).join('')),
+            e('td', { style: { fontSize: '0.78rem', maxWidth: '180px' } }, r.card.guestPolicy.split(';')[0])
+          );
+        })
+      )
+    )
+  );
+}
+
+/* App */
+function App() {
+  var saved = loadState();
+  var initial = saved || defaultSliders();
+  // ensure any missing cards/credits are filled in
+  CARDS.forEach(function(card) {
+    if (!initial[card.id]) initial[card.id] = {};
+    card.credits.forEach(function(cr) {
+      if (initial[card.id][cr.id] === undefined) initial[card.id][cr.id] = cr.max;
+    });
+  });
+
+  var stateArr = React.useState(initial);
+  var sliders = stateArr[0];
+  var setSliders = stateArr[1];
+
+  var tabState = React.useState('cards');
+  var activeTab = tabState[0];
+  var setTab = tabState[1];
+
+  React.useEffect(function() { saveState(sliders); }, [sliders]);
+
+  function handleSlider(cardId, creditId, value) {
+    setSliders(function(prev) {
+      var next = Object.assign({}, prev);
+      next[cardId] = Object.assign({}, prev[cardId]);
+      next[cardId][creditId] = value;
+      return next;
+    });
+  }
+
+  function handleReset() {
+    var d = defaultSliders();
+    setSliders(d);
+  }
+
+  return e('div', null,
+    e('a', { className: 'back', href: '../index.html' }, '\u2190 Tool Hub'),
+    e('h1', null, 'Card Calculator'),
+    e('p', { className: 'subtitle' }, 'Adjust sliders to reflect the credits you actually use. See your true net annual cost.'),
+
+    e('div', { className: 'tabs' },
+      e('button', { className: 'tab' + (activeTab === 'cards' ? ' active' : ''), onClick: function() { setTab('cards'); } }, 'Cards'),
+      e('button', { className: 'tab' + (activeTab === 'compare' ? ' active' : ''), onClick: function() { setTab('compare'); } }, 'Compare')
+    ),
+
+    activeTab === 'cards'
+      ? e('div', null,
+          e('div', { className: 'cards' },
+            CARDS.map(function(card) {
+              return e(CardPanel, { key: card.id, card: card, sliders: sliders[card.id], onSlider: handleSlider });
+            })
+          ),
+          e('button', { className: 'reset-btn', onClick: handleReset }, 'Reset All to Max')
+        )
+      : e(CompareTable, { sliders: sliders }),
+
+    e('button', { className: 'reset-btn', onClick: handleReset, style: { marginTop: '1.5rem' } }, 'Reset All to Max')
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(e(App));
+</script>
+</body>
+</html>
